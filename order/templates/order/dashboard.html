@@ -1,0 +1,194 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Аналитика заказов</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+            margin: 0;
+            padding: 30px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: auto;
+        }
+        .panel {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+        }
+        form {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: end;
+        }
+        form p { margin: 0; }
+        label {
+            display: block;
+            margin-bottom: 6px;
+        }
+        input, select {
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            max-width: 220px;
+        }
+        button, .button {
+            background: #2563eb;
+            color: white;
+            padding: 11px 18px;
+            border: none;
+            border-radius: 6px;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .reset { background: #64748b; }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 24px;
+        }
+        .stat {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            border-top: 4px solid #2563eb;
+        }
+        .stat strong {
+            display: block;
+            font-size: 23px;
+            margin-top: 12px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        th { background: #e2e8f0; }
+        tr:hover { background: #f8fafc; }
+        .completed { color: #15803d; }
+        .cancelled { color: #dc2626; }
+        .new { color: #2563eb; }
+        .table-wrap { overflow-x: auto; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <a href="/">На главную</a>
+    <h1>Аналитика заказов</h1>
+
+    <div class="panel">
+        <h2>Поиск и фильтры</h2>
+        <form method="get">
+            {{ form.as_p }}
+            <button type="submit">Найти</button>
+            <a class="button reset" href="{% url 'orders_dashboard' %}">
+                Сбросить
+            </a>
+        </form>
+    </div>
+
+    <div class="stats">
+        <div class="stat">
+            Количество заказов
+            <strong>{{ stats.count }}</strong>
+        </div>
+        <div class="stat">
+            Общая сумма
+            <strong>{{ stats.grand_total|floatformat:2 }} ₽</strong>
+        </div>
+        <div class="stat">
+            Средняя стоимость
+            <strong>{{ stats.average|floatformat:2 }} ₽</strong>
+        </div>
+        <div class="stat">
+            Минимальная стоимость
+            <strong>{{ stats.minimum|floatformat:2 }} ₽</strong>
+        </div>
+        <div class="stat">
+            Максимальная стоимость
+            <strong>{{ stats.maximum|floatformat:2 }} ₽</strong>
+        </div>
+    </div>
+
+    <div class="panel table-wrap">
+        <h2>Список заказов</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Номер</th>
+                    <th>Покупатель</th>
+                    <th>Почта</th>
+                    <th>Статус</th>
+                    <th>Количество</th>
+                    <th>Сумма</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td>#{{ order.id }}</td>
+                    <td>{{ order.user_name }}</td>
+                    <td>{{ order.user.email|default:"Не указана" }}</td>
+                    <td class="{{ order.status }}">
+                        {{ order.get_status_display }}
+                    </td>
+                    <td>{{ order.units }}</td>
+                    <td>{{ order.total|floatformat:2 }} ₽</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6">Заказы не найдены</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel table-wrap">
+        <h2>Топ-5 покупателей</h2>
+        <p>Учитываются только завершённые заказы.</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Место</th>
+                    <th>Почта</th>
+                    <th>Заказов</th>
+                    <th>Единиц товара</th>
+                    <th>Сумма покупок</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for buyer in rating %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ buyer.user__email }}</td>
+                    <td>{{ buyer.order_count }}</td>
+                    <td>{{ buyer.units }}</td>
+                    <td>{{ buyer.total|floatformat:2 }} ₽</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5">Нет завершённых заказов с почтой покупателя</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+</body>
+</html>
+
